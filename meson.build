@@ -30,8 +30,10 @@ configure_file(output: 'config.h', configuration : conf)
 
 gnome = import('gnome')
 
-add_project_arguments('-Wall', language: 'c')
 cc = meson.get_compiler('c')
+if cc.get_id() != 'msvc'
+  add_project_arguments('-Wall', language: 'c')
+endif
 if cc.get_id() == 'gcc'
     add_project_arguments('-Wchar-subscripts',
                           '-Wmissing-declarations',
@@ -42,6 +44,10 @@ if cc.get_id() == 'gcc'
                           '-Wsign-compare',
                           '-Wredundant-decls',
                           '-fno-strict-aliasing',
+                          language: 'c')
+elif cc.get_id() == 'msvc'
+    add_project_arguments('-FImsvc_recommended_pragmas.h', # silence warnings that we shouldn't be too caught up with
+                          '-D_USE_MATH_DEFINES', # Use _M_PI etc in the code directly on MSVC
                           language: 'c')
 endif
 
