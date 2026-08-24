@@ -197,7 +197,7 @@ geocode_reverse_resolve_async (GeocodeReverse     *object,
 {
 	GTask *task;
 	GeocodeReversePrivate *priv;
-	g_autoptr (GHashTable) params = NULL;
+	GHashTable *params = NULL;
 
 	g_return_if_fail (GEOCODE_IS_REVERSE (object));
 	g_return_if_fail (cancellable == NULL || G_IS_CANCELLABLE (cancellable));
@@ -214,6 +214,7 @@ geocode_reverse_resolve_async (GeocodeReverse     *object,
 	                                       cancellable,
 	                                       (GAsyncReadyCallback) backend_reverse_resolve_ready,
 	                                       g_object_ref (task));
+	g_hash_table_unref (params);
 	g_object_unref (task);
 }
 
@@ -264,7 +265,7 @@ geocode_reverse_resolve (GeocodeReverse *object,
 	GeocodeReversePrivate *priv;
 	GList *places = NULL;  /* (element-type GeocodePlace) */
 	GeocodePlace *place = NULL;
-	g_autoptr (GHashTable) params = NULL;
+	GHashTable *params = NULL;
 
 	g_return_val_if_fail (GEOCODE_IS_REVERSE (object), NULL);
 	g_return_val_if_fail (error == NULL || *error == NULL, NULL);
@@ -283,6 +284,7 @@ geocode_reverse_resolve (GeocodeReverse *object,
 		place = g_object_ref (places->data);
 
 	g_list_free_full (places, g_object_unref);
+	g_hash_table_unref (params);
 
 	return place;
 }

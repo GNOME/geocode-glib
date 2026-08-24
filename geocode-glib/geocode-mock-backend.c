@@ -136,7 +136,7 @@ value_free (GValue *value)
 static GHashTable *
 params_copy_deep (GHashTable *params)
 {
-	g_autoptr (GHashTable) output = NULL;
+	GHashTable *output;
 	GHashTableIter iter;
 	const gchar *key;
 	const GValue *value;
@@ -155,10 +155,10 @@ params_copy_deep (GHashTable *params)
 		g_value_copy (value, value_copy);
 
 		g_hash_table_insert (output, g_strdup (key),
-		                     g_steal_pointer (&value_copy));
+		                     value_copy);
 	}
 
-	return g_steal_pointer (&output);
+	return output;
 }
 
 static GList *
@@ -191,7 +191,7 @@ geocode_mock_backend_query_new (GHashTable   *params,
                                 GList        *results,
                                 const GError *error)
 {
-	g_autoptr (GeocodeMockBackendQuery) query = NULL;
+	GeocodeMockBackendQuery *query = NULL;
 
 	g_return_val_if_fail (params != NULL, NULL);
 	g_return_val_if_fail ((results == NULL) != (error == NULL), NULL);
@@ -203,7 +203,7 @@ geocode_mock_backend_query_new (GHashTable   *params,
 	query->results = results_copy_deep (results);
 	query->error = (error != NULL) ? g_error_copy (error) : NULL;
 
-	return g_steal_pointer (&query);
+	return query;
 }
 
 /******************************************************************************/
@@ -296,8 +296,8 @@ debug_print_params (GHashTable *params)
 	GHashTableIter iter;
 	const gchar *key;
 	const GValue *value;
-	g_autoptr (GString) output = NULL;
-	g_autofree gchar *output_str = NULL;
+	GString *output;
+	gchar *output_str;
 	gboolean non_empty = FALSE;
 
 	g_hash_table_iter_init (&iter, params);
@@ -305,11 +305,12 @@ debug_print_params (GHashTable *params)
 
 	while (g_hash_table_iter_next (&iter, (gpointer *) &key,
 	                               (gpointer *) &value)) {
-		g_autofree gchar *value_str = NULL;
+		gchar *value_str;
 
 		value_str = g_strdup_value_contents (value);
 		g_string_append_printf (output, " • %s = %s\n", key, value_str);
 
+		g_free (value_str);
 		non_empty = TRUE;
 	}
 
@@ -321,8 +322,9 @@ debug_print_params (GHashTable *params)
 	/* Strip off the trailing newline. */
 	g_string_truncate (output, output->len - 1);
 
-	output_str = g_string_free (g_steal_pointer (&output), FALSE);
+	output_str = g_string_free (output, FALSE);
 	g_debug ("%s", output_str);
+	g_free (output_str);
 }
 
 static GList *
@@ -334,9 +336,9 @@ forward_or_reverse (GeocodeMockBackend  *self,
                     GError             **error)
 {
 	const GeocodeMockBackendQuery *query;
-	g_autoptr (GeocodeMockBackendQuery) logged_query = NULL;
+	GeocodeMockBackendQuery *logged_query;
 	GList *output_results = NULL;  /* (element-type GeocodePlace) */
-	g_autoptr (GError) output_error = NULL;
+	GError *output_error = NULL;
 
 	/* Log the query; helpful during development. */
 	debug_print_params (params);
@@ -357,15 +359,15 @@ forward_or_reverse (GeocodeMockBackend  *self,
 	logged_query = geocode_mock_backend_query_new (params, TRUE,
 	                                               output_results,
 	                                               output_error);
-	g_ptr_array_add (self->query_log, g_steal_pointer (&logged_query));
+	g_ptr_array_add (self->query_log, logged_query);
 
 	/* Output either the results or the error. */
 	g_assert ((output_results == NULL) != (output_error == NULL));
 
 	if (output_error != NULL)
-		g_propagate_error (error, g_steal_pointer (&output_error));
+		g_propagate_error (error, output_error);
 
-	return g_steal_pointer (&output_results);
+	return output_results;
 }
 
 static GList *
@@ -444,7 +446,7 @@ geocode_mock_backend_add_forward_result (GeocodeMockBackend *self,
                                          GList              *results,
                                          const GError       *error)
 {
-	g_autoptr (GeocodeMockBackendQuery) query = NULL;
+	GeocodeMockBackendQuery *query = NULL;
 	gsize idx;
 
 	g_return_if_fail (GEOCODE_IS_MOCK_BACKEND (self));
@@ -455,7 +457,7 @@ geocode_mock_backend_add_forward_result (GeocodeMockBackend *self,
 		g_ptr_array_remove_index_fast (self->forward_results, idx);
 
 	query = geocode_mock_backend_query_new (params, TRUE, results, error);
-	g_ptr_array_add (self->forward_results, g_steal_pointer (&query));
+	g_ptr_array_add (self->forward_results, query);
 }
 
 /**
@@ -489,7 +491,7 @@ geocode_mock_backend_add_reverse_result (GeocodeMockBackend *self,
                                          GList              *results,
                                          const GError       *error)
 {
-	g_autoptr (GeocodeMockBackendQuery) query = NULL;
+	GeocodeMockBackendQuery *query;
 	gsize idx;
 
 	g_return_if_fail (GEOCODE_IS_MOCK_BACKEND (self));
@@ -500,7 +502,7 @@ geocode_mock_backend_add_reverse_result (GeocodeMockBackend *self,
 		g_ptr_array_remove_index_fast (self->reverse_results, idx);
 
 	query = geocode_mock_backend_query_new (params, FALSE, results, error);
-	g_ptr_array_add (self->reverse_results, g_steal_pointer (&query));
+	g_ptr_array_add (self->reverse_results, query);
 }
 
 /**

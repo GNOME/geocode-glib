@@ -890,7 +890,7 @@ on_query_data_loaded (GObject      *object,
 	SoupSession *session = SOUP_SESSION (object);
 	SoupMessage *query = soup_session_get_async_result_message (session, result);
 	GError *error = NULL;
-	g_autoptr(GBytes) body = soup_session_send_and_read_finish (session, result, &error);
+	GBytes *body = soup_session_send_and_read_finish (session, result, &error);
 	GTask *task = user_data;
 
 	if (!body) {
@@ -916,6 +916,7 @@ on_query_data_loaded (GObject      *object,
 		g_task_return_pointer (task, contents, g_free);
 	}
 
+	g_bytes_unref (body);
 	g_object_unref (task);
 }
 #else
@@ -1060,7 +1061,7 @@ geocode_nominatim_query (GeocodeNominatim  *self,
 	if (_geocode_glib_cache_load (soup_query, &contents) == FALSE) {
 #if SOUP_CHECK_VERSION (2, 99, 2)
 		GError *serror = NULL;
-		g_autoptr(GBytes) body = soup_session_send_and_read (soup_session, soup_query, NULL, &serror);
+		GBytes *body = soup_session_send_and_read (soup_session, soup_query, NULL, &serror);
 		if (!body) {
 			g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_FAILED,
 			                     serror->message);
@@ -1078,6 +1079,7 @@ geocode_nominatim_query (GeocodeNominatim  *self,
 
 			_geocode_glib_cache_save (soup_query, contents);
 		}
+		g_bytes_unref (body);
 #else
 		if (soup_session_send_message (soup_session, soup_query) != SOUP_STATUS_OK) {
 			g_set_error_literal (error, G_IO_ERROR, G_IO_ERROR_FAILED,
@@ -1279,7 +1281,7 @@ on_reverse_query_ready (GeocodeNominatim *self,
 {
 	GError *error = NULL;
 	char *contents;
-	g_autoptr (GeocodePlace) place = NULL;
+	GeocodePlace *place = NULL;
 	GHashTable *attributes;
 
 	contents = GEOCODE_NOMINATIM_GET_CLASS (self)->query_finish (GEOCODE_NOMINATIM (self), res, &error);
@@ -1304,6 +1306,7 @@ on_reverse_query_ready (GeocodeNominatim *self,
 	g_task_return_pointer (task,
 	                       g_list_prepend (NULL, g_object_ref (place)),
 	                       (GDestroyNotify) places_list_free);
+	g_object_unref (place);
 	g_object_unref (task);
 }
 
@@ -1347,8 +1350,9 @@ geocode_nominatim_reverse_resolve (GeocodeBackend  *self,
 {
 	char *contents;
 	GHashTable *result = NULL;
-	g_autoptr (GeocodePlace) place = NULL;
+	GeocodePlace *place = NULL;
 	gchar *uri = NULL;
+	GList *result_list;
 
 	g_return_val_if_fail (GEOCODE_IS_BACKEND (self), NULL);
 	g_return_val_if_fail (params != NULL, NULL);
@@ -1376,7 +1380,9 @@ geocode_nominatim_reverse_resolve (GeocodeBackend  *self,
 	place = _geocode_create_place_from_attributes (result);
 	g_hash_table_unref (result);
 
-	return g_list_prepend (NULL, g_object_ref (place));
+	result_list = g_list_prepend (NULL, g_object_ref (place));
+	g_object_unref (place);
+	return result_list;
 }
 
 /******************************************************************************/

@@ -45,7 +45,8 @@ SoupSession *
 _geocode_glib_build_soup_session (const gchar *user_agent_override)
 {
 	const char *user_agent;
-	g_autofree gchar *user_agent_allocated = NULL;
+	gchar *user_agent_allocated;
+	SoupSession *result;
 
 	if (user_agent_override != NULL) {
 		user_agent = user_agent_override;
@@ -68,8 +69,10 @@ _geocode_glib_build_soup_session (const gchar *user_agent_override)
 
 	g_debug ("%s: user_agent = %s", G_STRFUNC, user_agent);
 
-	return soup_session_new_with_options ("user-agent",
-	                                      user_agent, NULL);
+	result = soup_session_new_with_options ("user-agent",
+	                                        user_agent, NULL);
+	g_free (user_agent_allocated);
+	return result;
 }
 
 char *
