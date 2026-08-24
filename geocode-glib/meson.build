@@ -79,6 +79,7 @@ libgcglib = shared_library(library_name,
                            soversion: '0',
                            version: version,
                            darwin_versions: darwin_versions,
+                           vs_module_defs: 'geocode-glib.def',
                            install: true)
 
 install_headers(headers, subdir: header_subdir)
