@@ -73,7 +73,7 @@ static GHashTable *
 build_params (const gchar *first_key,
               ...)
 {
-	g_autoptr (GHashTable) params = NULL;
+	GHashTable *params = NULL;
 	va_list ap;
 	const gchar *key, *value_str;
 
@@ -91,12 +91,12 @@ build_params (const gchar *first_key,
 		g_value_init (value, G_TYPE_STRING);
 		g_value_set_static_string (value, value_str);
 		g_hash_table_insert (params, (gpointer) key,
-		                     g_steal_pointer (&value));
+		                     value);
 	}
 
 	va_end (ap);
 
-	return g_steal_pointer (&params);
+	return params;
 }
 
 /* Variant of build_params() which expects the values in the varargs list to be
@@ -105,7 +105,7 @@ static GHashTable *
 build_double_params (const gchar *first_key,
                      ...)
 {
-	g_autoptr (GHashTable) params = NULL;
+	GHashTable *params = NULL;
 	va_list ap;
 	const gchar *key;
 	gdouble value_double;
@@ -124,12 +124,12 @@ build_double_params (const gchar *first_key,
 		g_value_init (value, G_TYPE_DOUBLE);
 		g_value_set_double (value, value_double);
 		g_hash_table_insert (params, (gpointer) key,
-		                     g_steal_pointer (&value));
+		                     value);
 	}
 
 	va_end (ap);
 
-	return g_steal_pointer (&params);
+	return params;
 }
 
 /* Test that a #GeocodeForward query with a single result from the mock backend
@@ -137,14 +137,14 @@ build_double_params (const gchar *first_key,
 static void
 test_forward_single_result (void)
 {
-	g_autoptr (GeocodeForward) forward = NULL;
-	g_autoptr (GeocodeMockBackend) backend = NULL;
-	g_autoptr (GHashTable) params = NULL;
-	g_autoptr (PlaceList) results = NULL;
-	g_autoptr (PlaceList) expected_results = NULL;
-	g_autoptr (GError) error = NULL;
-	g_autoptr (GeocodePlace) expected_place = NULL;
-	g_autoptr (GeocodeLocation) expected_location = NULL;
+	GeocodeForward *forward = NULL;
+	GeocodeMockBackend *backend = NULL;
+	GHashTable *params = NULL;
+	PlaceList *results = NULL;
+	PlaceList *expected_results = NULL;
+	GError *error = NULL;
+	GeocodePlace *expected_place = NULL;
+	GeocodeLocation *expected_location = NULL;
 	GPtrArray *query_log;  /* (element-type GeocodeMockBackendQuery) */
 
 	backend = geocode_mock_backend_new ();
@@ -164,7 +164,7 @@ test_forward_single_result (void)
 	expected_place = geocode_place_new_with_location (
 	    "Bullpot Farm", GEOCODE_PLACE_TYPE_BUILDING, expected_location);
 	expected_results = g_list_prepend (expected_results,
-	                                   g_steal_pointer (&expected_place));
+	                                   expected_place);
 
 	geocode_mock_backend_add_forward_result (backend, params,
 	                                         expected_results, NULL);
@@ -177,6 +177,14 @@ test_forward_single_result (void)
 
 	query_log = geocode_mock_backend_get_query_log (backend);
 	g_assert_cmpuint (query_log->len, ==, 1);
+	if (error)
+		g_error_free (error);
+	place_list_free (results);
+	place_list_free (expected_results);
+	g_object_unref (expected_location);
+	g_hash_table_unref (params);
+	g_object_unref (forward);
+	g_object_unref (backend);
 }
 
 /* Test that a #GeocodeForward query with multiple results from the mock backend
@@ -184,18 +192,18 @@ test_forward_single_result (void)
 static void
 test_forward_multiple_results (void)
 {
-	g_autoptr (GeocodeForward) forward = NULL;
-	g_autoptr (GeocodeMockBackend) backend = NULL;
-	g_autoptr (GHashTable) params = NULL;
-	g_autoptr (PlaceList) results = NULL;
-	g_autoptr (PlaceList) expected_results = NULL;
-	g_autoptr (GError) error = NULL;
-	g_autoptr (GeocodePlace) expected_place1 = NULL;
-	g_autoptr (GeocodePlace) expected_place2 = NULL;
-	g_autoptr (GeocodePlace) expected_place3 = NULL;
-	g_autoptr (GeocodeLocation) expected_location1 = NULL;
-	g_autoptr (GeocodeLocation) expected_location2 = NULL;
-	g_autoptr (GeocodeLocation) expected_location3 = NULL;
+	GeocodeForward *forward = NULL;
+	GeocodeMockBackend *backend = NULL;
+	GHashTable *params = NULL;
+	PlaceList *results = NULL;
+	PlaceList *expected_results = NULL;
+	GError *error = NULL;
+	GeocodePlace *expected_place1 = NULL;
+	GeocodePlace *expected_place2 = NULL;
+	GeocodePlace *expected_place3 = NULL;
+	GeocodeLocation *expected_location1 = NULL;
+	GeocodeLocation *expected_location2 = NULL;
+	GeocodeLocation *expected_location3 = NULL;
 	GPtrArray *query_log;  /* (element-type GeocodeMockBackendQuery) */
 
 	backend = geocode_mock_backend_new ();
@@ -214,19 +222,19 @@ test_forward_multiple_results (void)
 	expected_place1 = geocode_place_new_with_location (
 	    "Foel", GEOCODE_PLACE_TYPE_LAND_FEATURE, expected_location1);
 	expected_results = g_list_prepend (expected_results,
-	                                   g_steal_pointer (&expected_place1));
+	                                   expected_place1);
 
 	expected_location2 = geocode_location_new (52.9867051, -4.2023085, 50.0);
 	expected_place2 = geocode_place_new_with_location (
 	    "Y Foel", GEOCODE_PLACE_TYPE_LAND_FEATURE, expected_location2);
 	expected_results = g_list_prepend (expected_results,
-	                                   g_steal_pointer (&expected_place2));
+	                                   expected_place2);
 
 	expected_location3 = geocode_location_new (52.4456769, -3.4452951, 50.0);
 	expected_place3 = geocode_place_new_with_location (
 	    "Y Foel", GEOCODE_PLACE_TYPE_LAND_FEATURE, expected_location3);
 	expected_results = g_list_prepend (expected_results,
-	                                   g_steal_pointer (&expected_place3));
+	                                   expected_place3);
 
 	geocode_mock_backend_add_forward_result (backend, params,
 	                                         expected_results, NULL);
@@ -239,6 +247,16 @@ test_forward_multiple_results (void)
 
 	query_log = geocode_mock_backend_get_query_log (backend);
 	g_assert_cmpuint (query_log->len, ==, 1);
+	if (error)
+		g_error_free (error);
+	place_list_free (results);
+	place_list_free (expected_results);
+	g_object_unref (expected_place3);
+	g_object_unref (expected_place2);
+	g_object_unref (expected_place1);
+	g_hash_table_unref (params);
+	g_object_unref (forward);
+	g_object_unref (backend);
 }
 
 /* Test that a #GeocodeForward query with no results (but no error) from the
@@ -246,11 +264,11 @@ test_forward_multiple_results (void)
 static void
 test_forward_no_results (void)
 {
-	g_autoptr (GeocodeForward) forward = NULL;
-	g_autoptr (GeocodeMockBackend) backend = NULL;
-	g_autoptr (GHashTable) params = NULL;
-	g_autoptr (PlaceList) results = NULL;
-	g_autoptr (GError) error = NULL;
+	GeocodeForward *forward = NULL;
+	GeocodeMockBackend *backend = NULL;
+	GHashTable *params = NULL;
+	PlaceList *results = NULL;
+	GError *error = NULL;
 	const GError expected_error = {
 	    GEOCODE_ERROR, GEOCODE_ERROR_NO_MATCHES,
 	    (gchar *) "No matches found for request"
@@ -278,6 +296,12 @@ test_forward_no_results (void)
 
 	query_log = geocode_mock_backend_get_query_log (backend);
 	g_assert_cmpuint (query_log->len, ==, 1);
+	if (error)
+		g_error_free (error);
+	place_list_free (results);
+	g_hash_table_unref (params);
+	g_object_unref (forward);
+	g_object_unref (backend);
 }
 
 /* Test that a #GeocodeForward query correctly handles errors from the mock
@@ -285,11 +309,11 @@ test_forward_no_results (void)
 static void
 test_forward_error (void)
 {
-	g_autoptr (GeocodeForward) forward = NULL;
-	g_autoptr (GeocodeMockBackend) backend = NULL;
-	g_autoptr (GHashTable) params = NULL;
-	g_autoptr (PlaceList) results = NULL;
-	g_autoptr (GError) error = NULL;
+	GeocodeForward *forward = NULL;
+	GeocodeMockBackend *backend = NULL;
+	GHashTable *params = NULL;
+	PlaceList *results = NULL;
+	GError *error = NULL;
 	const GError expected_error = {
 	    GEOCODE_ERROR, GEOCODE_ERROR_INTERNAL_SERVER,
 	    (gchar *) "Internal server error"
@@ -317,6 +341,12 @@ test_forward_error (void)
 
 	query_log = geocode_mock_backend_get_query_log (backend);
 	g_assert_cmpuint (query_log->len, ==, 1);
+	if (error)
+		g_error_free (error);
+	place_list_free (results);
+	g_hash_table_unref (params);
+	g_object_unref (forward);
+	g_object_unref (backend);
 }
 
 /* Test that a #GeocodeForward query with lots of additional parameters and no
@@ -324,11 +354,11 @@ test_forward_error (void)
 static void
 test_forward_with_params (void)
 {
-	g_autoptr (GeocodeForward) forward = NULL;
-	g_autoptr (GeocodeMockBackend) backend = NULL;
-	g_autoptr (GHashTable) params = NULL;
-	g_autoptr (PlaceList) results = NULL;
-	g_autoptr (GError) error = NULL;
+	GeocodeForward *forward = NULL;
+	GeocodeMockBackend *backend = NULL;
+	GHashTable *params = NULL;
+	PlaceList *results = NULL;
+	GError *error = NULL;
 	const GError expected_error = {
 	    GEOCODE_ERROR, GEOCODE_ERROR_INTERNAL_SERVER,
 	    (gchar *) "Some complex server error"
@@ -363,6 +393,12 @@ test_forward_with_params (void)
 
 	query_log = geocode_mock_backend_get_query_log (backend);
 	g_assert_cmpuint (query_log->len, ==, 1);
+	if (error)
+		g_error_free (error);
+	place_list_free (results);
+	g_object_unref (forward);
+	g_object_unref (backend);
+	g_hash_table_unref (params);
 }
 
 /* Test that a #GeocodeReverse query with a single result from the mock backend
@@ -370,15 +406,15 @@ test_forward_with_params (void)
 static void
 test_reverse_single_result (void)
 {
-	g_autoptr (GeocodeReverse) reverse = NULL;
-	g_autoptr (GeocodeMockBackend) backend = NULL;
-	g_autoptr (GeocodeLocation) location = NULL;
-	g_autoptr (GHashTable) params = NULL;
-	g_autoptr (GeocodePlace) result = NULL;
-	g_autoptr (PlaceList) expected_results = NULL;
-	g_autoptr (GError) error = NULL;
-	g_autoptr (GeocodePlace) expected_place = NULL;
-	g_autoptr (GeocodeLocation) expected_location = NULL;
+	GeocodeReverse *reverse = NULL;
+	GeocodeMockBackend *backend = NULL;
+	GeocodeLocation *location;
+	GHashTable *params = NULL;
+	GeocodePlace *result = NULL;
+	PlaceList *expected_results = NULL;
+	GError *error = NULL;
+	GeocodePlace *expected_place = NULL;
+	GeocodeLocation *expected_location = NULL;
 	GPtrArray *query_log;  /* (element-type GeocodeMockBackendQuery) */
 
 	backend = geocode_mock_backend_new ();
@@ -400,7 +436,7 @@ test_reverse_single_result (void)
 	    "British Antarctic Survey", GEOCODE_PLACE_TYPE_BUILDING,
 	    expected_location);
 	expected_results = g_list_prepend (expected_results,
-	                                   g_steal_pointer (&expected_place));
+	                                   expected_place);
 
 	geocode_mock_backend_add_reverse_result (backend, params,
 	                                         expected_results, NULL);
@@ -413,6 +449,15 @@ test_reverse_single_result (void)
 
 	query_log = geocode_mock_backend_get_query_log (backend);
 	g_assert_cmpuint (query_log->len, ==, 1);
+	g_object_unref (expected_place);
+	if (error)
+		g_error_free (error);
+	place_list_free (expected_results);
+	g_object_unref (expected_location);
+	g_hash_table_unref (params);
+	g_object_unref (reverse);
+	g_object_unref (location);
+	g_object_unref (backend);
 }
 
 /* Test that a #GeocodeReverse query with multiple results from the mock backend
@@ -421,16 +466,16 @@ test_reverse_single_result (void)
 static void
 test_reverse_multiple_results (void)
 {
-	g_autoptr (GeocodeMockBackend) backend = NULL;
-	g_autoptr (GeocodeLocation) location = NULL;
-	g_autoptr (GHashTable) params = NULL;
-	g_autoptr (PlaceList) results = NULL;
-	g_autoptr (PlaceList) expected_results = NULL;
-	g_autoptr (GError) error = NULL;
-	g_autoptr (GeocodePlace) expected_place1 = NULL;
-	g_autoptr (GeocodePlace) expected_place2 = NULL;
-	g_autoptr (GeocodeLocation) expected_location1 = NULL;
-	g_autoptr (GeocodeLocation) expected_location2 = NULL;
+	GeocodeMockBackend *backend = NULL;
+	GeocodeLocation *location = NULL;
+	GHashTable *params = NULL;
+	PlaceList *results = NULL;
+	PlaceList *expected_results = NULL;
+	GError *error = NULL;
+	GeocodePlace *expected_place1 = NULL;
+	GeocodePlace *expected_place2 = NULL;
+	GeocodeLocation *expected_location1 = NULL;
+	GeocodeLocation *expected_location2 = NULL;
 	GPtrArray *query_log;  /* (element-type GeocodeMockBackendQuery) */
 
 	backend = geocode_mock_backend_new ();
@@ -450,7 +495,7 @@ test_reverse_multiple_results (void)
 	    "Heaven, The Arches, London, England", GEOCODE_PLACE_TYPE_UNKNOWN,
 	    expected_location1);
 	expected_results = g_list_prepend (expected_results,
-	                                   g_steal_pointer (&expected_place1));
+	                                   expected_place1);
 
 	expected_location2 = geocode_location_new_with_description (
 	    51.5077409783118, -0.12424796819686891, 50.0, "Charing Cross Station");
@@ -458,7 +503,7 @@ test_reverse_multiple_results (void)
 	    "Charing Cross Station, London, England",
 	    GEOCODE_PLACE_TYPE_RAILWAY_STATION, expected_location2);
 	expected_results = g_list_prepend (expected_results,
-	                                   g_steal_pointer (&expected_place2));
+	                                   expected_place2);
 
 	geocode_mock_backend_add_reverse_result (backend, params,
 	                                         expected_results, NULL);
@@ -472,6 +517,15 @@ test_reverse_multiple_results (void)
 
 	query_log = geocode_mock_backend_get_query_log (backend);
 	g_assert_cmpuint (query_log->len, ==, 1);
+	if (error)
+		g_error_free (error);
+	place_list_free (results);
+	place_list_free (expected_results);
+	g_object_unref (expected_location2);
+	g_object_unref (expected_location1);
+	g_hash_table_unref (params);
+	g_object_unref (location);
+	g_object_unref (backend);
 }
 
 /* Test that a #GeocodeReverse query with no results (but no error) from the
@@ -479,12 +533,12 @@ test_reverse_multiple_results (void)
 static void
 test_reverse_no_results (void)
 {
-	g_autoptr (GeocodeReverse) reverse = NULL;
-	g_autoptr (GeocodeMockBackend) backend = NULL;
-	g_autoptr (GeocodeLocation) location = NULL;
-	g_autoptr (GHashTable) params = NULL;
-	g_autoptr (GeocodePlace) result = NULL;
-	g_autoptr (GError) error = NULL;
+	GeocodeReverse *reverse = NULL;
+	GeocodeMockBackend *backend = NULL;
+	GeocodeLocation *location = NULL;
+	GHashTable *params = NULL;
+	GeocodePlace *result = NULL;
+	GError *error = NULL;
 	const GError expected_error = {
 	    GEOCODE_ERROR, GEOCODE_ERROR_NOT_SUPPORTED,
 	    (gchar *) "Unable to geocode"
@@ -515,6 +569,14 @@ test_reverse_no_results (void)
 
 	query_log = geocode_mock_backend_get_query_log (backend);
 	g_assert_cmpuint (query_log->len, ==, 1);
+	if (result)
+		g_object_unref (result);
+	if (error)
+		g_error_free (error);
+	g_hash_table_unref (params);
+	g_object_unref (reverse);
+	g_object_unref (location);
+	g_object_unref (backend);
 }
 
 /* Test that a #GeocodeReverse query correctly handles errors from the mock
@@ -522,12 +584,12 @@ test_reverse_no_results (void)
 static void
 test_reverse_error (void)
 {
-	g_autoptr (GeocodeReverse) reverse = NULL;
-	g_autoptr (GeocodeMockBackend) backend = NULL;
-	g_autoptr (GeocodeLocation) location = NULL;
-	g_autoptr (GHashTable) params = NULL;
-	g_autoptr (GeocodePlace) result = NULL;
-	g_autoptr (GError) error = NULL;
+	GeocodeReverse *reverse = NULL;
+	GeocodeMockBackend *backend = NULL;
+	GeocodeLocation *location = NULL;
+	GHashTable *params = NULL;
+	GeocodePlace *result = NULL;
+	GError *error = NULL;
 	const GError expected_error = {
 	    GEOCODE_ERROR, GEOCODE_ERROR_INTERNAL_SERVER,
 	    (gchar *) "Internal server error"
@@ -558,20 +620,28 @@ test_reverse_error (void)
 
 	query_log = geocode_mock_backend_get_query_log (backend);
 	g_assert_cmpuint (query_log->len, ==, 1);
+	if (result)
+		g_object_unref (result);
+	if (error)
+		g_error_free (error);
+	g_hash_table_unref (params);
+	g_object_unref (reverse);
+	g_object_unref (location);
+	g_object_unref (backend);
 }
 
 /* Test that the query log and clear functionality on the backend works. */
 static void
 test_clear (void)
 {
-	g_autoptr (GeocodeForward) forward = NULL;
-	g_autoptr (GeocodeMockBackend) backend = NULL;
-	g_autoptr (GHashTable) params = NULL;
-	g_autoptr (PlaceList) results = NULL;
-	g_autoptr (PlaceList) expected_results = NULL;
-	g_autoptr (GError) error = NULL;
-	g_autoptr (GeocodePlace) expected_place = NULL;
-	g_autoptr (GeocodeLocation) expected_location = NULL;
+	GeocodeForward *forward = NULL;
+	GeocodeMockBackend *backend = NULL;
+	GHashTable *params = NULL;
+	PlaceList *results = NULL;
+	PlaceList *expected_results = NULL;
+	GError *error = NULL;
+	GeocodePlace *expected_place = NULL;
+	GeocodeLocation *expected_location = NULL;
 	GPtrArray *query_log;  /* (element-type GeocodeMockBackendQuery) */
 	const GeocodeMockBackendQuery *query;
 
@@ -592,7 +662,7 @@ test_clear (void)
 	expected_place = geocode_place_new_with_location (
 	    "Bullpot Farm", GEOCODE_PLACE_TYPE_BUILDING, expected_location);
 	expected_results = g_list_prepend (expected_results,
-	                                   g_steal_pointer (&expected_place));
+	                                   expected_place);
 
 	geocode_mock_backend_add_forward_result (backend, params,
 	                                         expected_results, NULL);
@@ -621,6 +691,14 @@ test_clear (void)
 	results = geocode_forward_search (forward, &error);
 	g_assert_null (results);
 	g_assert_error (error, GEOCODE_ERROR, GEOCODE_ERROR_NO_MATCHES);
+	if (error)
+		g_error_free (error);
+	place_list_free (results);
+	place_list_free (expected_results);
+	g_hash_table_unref (params);
+	g_object_unref (expected_location);
+	g_object_unref (forward);
+	g_object_unref (backend);
 }
 
 int

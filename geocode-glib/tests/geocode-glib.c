@@ -159,9 +159,9 @@ add_attr_string (GHashTable  *ht,
 static gchar *
 load_json (const gchar *expected_response_filename)
 {
-	g_autofree gchar *expected_response = NULL;
-	g_autofree gchar *expected_response_path = NULL;
-	g_autoptr (GError) error = NULL;
+	gchar *expected_response;
+	gchar *expected_response_path;
+	GError *error = NULL;
 
 	expected_response_path = g_test_build_filename (G_TEST_DIST,
 	                                                expected_response_filename,
@@ -170,27 +170,35 @@ load_json (const gchar *expected_response_filename)
 	                     &error);
 	g_assert_no_error (error);
 
-	return g_steal_pointer (&expected_response);
+    if (error)
+		g_error_free (error);
+
+	g_free (expected_response_path);
+	return expected_response;
 }
 
 static void
 set_up_cache (void)
 {
-	g_autofree gchar *cache_path = NULL;
-	g_autoptr (GError) error = NULL;
+	gchar *cache_path = NULL;
+	GError *error = NULL;
 
 	cache_path = g_dir_make_tmp ("test-gcglib-XXXXXX", &error);
 	g_assert_no_error (error);
 
 	g_setenv ("XDG_CACHE_HOME", cache_path, TRUE);
+	if (error)
+		g_error_free (error);
+
+	g_free (cache_path);
 }
 
 static GeocodeReverse *
 create_reverse (GeocodeLocation *loc,
                 const gchar     *expected_response_filename)
 {
-	g_autoptr (GHashTable) parameters = NULL;
-	g_autoptr (GeocodeReverse) reverse = NULL;
+	GHashTable *parameters = NULL;
+	GeocodeReverse *reverse = NULL;
 	char lat[G_ASCII_DTOSTR_BUF_SIZE];
 	char lon[G_ASCII_DTOSTR_BUF_SIZE];
 
@@ -213,8 +221,8 @@ create_reverse (GeocodeLocation *loc,
 	reverse = geocode_reverse_new_for_location (loc);
 
 	if (!enable_network) {
-		g_autoptr (GeocodeNominatim) backend = NULL;
-		g_autofree gchar *expected_response = NULL;
+		GeocodeNominatim *backend;
+		gchar *expected_response = NULL;
 
 		/* Load the JSON we expect as a response. */
 		expected_response = load_json (expected_response_filename);
@@ -225,9 +233,13 @@ create_reverse (GeocodeLocation *loc,
 		                                     parameters, expected_response);
 
 		geocode_reverse_set_backend (reverse, GEOCODE_BACKEND (backend));
+		g_object_unref (backend);
+		g_free (expected_response);
 	}
 
-	return g_steal_pointer (&reverse);
+	g_hash_table_unref (parameters);
+
+	return reverse;
 }
 
 /*
@@ -242,7 +254,7 @@ create_forward_for_params (GHashTable  *tp,
                            GHashTable  *params,
                            const gchar *expected_response_filename)
 {
-	g_autoptr (GeocodeForward) forward = NULL;
+	GeocodeForward *forward = NULL;
 
 	/* Set up the cache to avoid polluting the user’s main cache. */
 	set_up_cache ();
@@ -250,8 +262,8 @@ create_forward_for_params (GHashTable  *tp,
 	forward = geocode_forward_new_for_params (tp);
 
 	if (!enable_network) {
-		g_autoptr (GeocodeNominatim) backend = NULL;
-		g_autofree gchar *expected_response = NULL;
+		GeocodeNominatim *backend = NULL;
+		gchar *expected_response;
 
 		expected_response = load_json (expected_response_filename);
 
@@ -260,9 +272,11 @@ create_forward_for_params (GHashTable  *tp,
 		                                     params, expected_response);
 
 		geocode_forward_set_backend (forward, GEOCODE_BACKEND (backend));
+		g_object_unref (backend);
+		g_free (expected_response);
 	}
 
-	return g_steal_pointer (&forward);
+	return forward;
 }
 
 /*
@@ -277,7 +291,7 @@ create_forward_for_string (const gchar *q,
                            GHashTable  *params,
                            const gchar *expected_response_filename)
 {
-	g_autoptr (GeocodeForward) forward = NULL;
+	GeocodeForward *forward = NULL;
 
 	/* Set up the cache to avoid polluting the user’s main cache. */
 	set_up_cache ();
@@ -285,8 +299,8 @@ create_forward_for_string (const gchar *q,
 	forward = geocode_forward_new_for_string (q);
 
 	if (!enable_network) {
-		g_autoptr (GeocodeNominatim) backend = NULL;
-		g_autofree gchar *expected_response = NULL;
+		GeocodeNominatim *backend = NULL;
+		gchar *expected_response = NULL;
 
 		expected_response = load_json (expected_response_filename);
 
@@ -295,9 +309,11 @@ create_forward_for_string (const gchar *q,
 		                                     params, expected_response);
 
 		geocode_forward_set_backend (forward, GEOCODE_BACKEND (backend));
+		g_free (expected_response);
+		g_object_unref (backend);
 	}
 
-	return g_steal_pointer (&forward);
+	return forward;
 }
 
 static void
@@ -357,7 +373,7 @@ test_rev_fail (void)
 static void
 test_xep (void)
 {
-	g_autoptr (GHashTable) tp = NULL, params = NULL;
+	GHashTable *tp = NULL, *params = NULL;
 	GeocodeForward *object;
 	GList *res;
 	GeocodePlace *place;
@@ -403,14 +419,16 @@ test_xep (void)
 
 	g_object_unref (place);
 	g_list_free (res);
+	g_hash_table_unref (params);
+	g_hash_table_unref (tp);
 }
 
 static void
 test_pi (void)
 {
-	g_autoptr (GHashTable) params = NULL;
+	GHashTable *params = NULL;
 	GeocodeForward *object;
-	g_autofree char *old_locale = NULL;
+	char *old_locale = NULL;
 	GError *error = NULL;
 	GList *res;
 	GeocodePlace *place;
@@ -444,13 +462,15 @@ test_pi (void)
 	g_object_unref (place);
 	g_list_free (res);
 
+	g_hash_table_unref (params);
 	setlocale (LC_ALL, old_locale);
+	g_free (old_locale);
 }
 
 static void
 test_pub (void)
 {
-	g_autoptr (GHashTable) params = NULL;
+	GHashTable *params = NULL;
 	GeocodeForward *object;
 	GError *error = NULL;
 	GList *res;
@@ -487,13 +507,14 @@ test_pub (void)
 
 	g_object_unref (place);
 	g_list_free (res);
+	g_hash_table_unref (params);
 }
 
 static void
 test_search (void)
 {
 	GeocodeForward *forward;
-	g_autoptr (GHashTable) params = NULL;
+	GHashTable *params = NULL;
 	GError *error = NULL;
 	GList *results;
 	char *old_locale;
@@ -573,7 +594,7 @@ test_search_lat_long (void)
 	GeocodePlace *place;
 	GeocodeLocation *loc;
 	GeocodeBoundingBox *bbox;
-	g_autoptr (GHashTable) params = NULL;
+	GHashTable *params = NULL;
 
 	/* The query parameters the mock server expects to receive. */
 	params = g_hash_table_new_full (g_str_hash, g_str_equal, NULL, NULL);
@@ -607,6 +628,7 @@ test_search_lat_long (void)
 	g_assert_cmpstr (geocode_location_get_description (loc), ==, "Santa Maria Del Rio, Santa Mar\303\255a del R\303\255o");
 
 	g_list_free_full (res, (GDestroyNotify) g_object_unref);
+	g_hash_table_unref (params);
 }
 
 static void
@@ -626,8 +648,8 @@ test_osm_type (void)
 		{ "Grand canyon, USA", GEOCODE_PLACE_OSM_TYPE_NODE }
 	};
 	for (i = 0; i < G_N_ELEMENTS (types); i++) {
-		g_autoptr (GHashTable) params = NULL;
-		g_autofree gchar *expected_response_filename = NULL;
+		GHashTable *params = NULL;
+		gchar *expected_response_filename = NULL;
 
 		/* The query parameters the mock server expects to receive. */
 		params = g_hash_table_new_full (g_str_hash, g_str_equal, NULL,
@@ -653,6 +675,8 @@ test_osm_type (void)
 		g_test_message ("Location: %s", types[i].search_string);
 		g_assert_cmpint (geocode_place_get_osm_type (place), ==, types[i].osm_type);
 		g_list_free_full (res, (GDestroyNotify) g_object_unref);
+		g_free (expected_response_filename);
+		g_hash_table_unref (params);
 	}
 }
 
@@ -661,7 +685,7 @@ test_osm_type (void)
 static void
 test_distance (void)
 {
-	g_autoptr (GeocodeLocation) loca = NULL, locb = NULL;
+	GeocodeLocation *loca = NULL, *locb = NULL;
 
 	/* 1600 Pennsylvania Ave NW, Washington, DC */
 	loca = geocode_location_new (38.898556, -77.037852, GEOCODE_LOCATION_ACCURACY_UNKNOWN);
@@ -669,12 +693,14 @@ test_distance (void)
 	locb = geocode_location_new (38.897147, -77.043934, GEOCODE_LOCATION_ACCURACY_UNKNOWN);
 
 	g_assert_cmpfloat (geocode_location_get_distance_from (loca, locb) - 0.549311, <, 0.000001);
+	g_object_unref (locb);
+	g_object_unref (loca);
 }
 
 static void
 test_zero_distance (void)
 {
-	g_autoptr (GeocodeLocation) loca = NULL, locb = NULL;
+	GeocodeLocation *loca = NULL, *locb = NULL;
 
 	/* 1600 Pennsylvania Ave NW, Washington, DC */
 	loca = geocode_location_new (38.898556, -77.037852, GEOCODE_LOCATION_ACCURACY_UNKNOWN);
@@ -682,6 +708,8 @@ test_zero_distance (void)
 	locb = geocode_location_new (38.898556, -77.037852, GEOCODE_LOCATION_ACCURACY_UNKNOWN);
 
 	g_assert_cmpfloat (geocode_location_get_distance_from (loca, locb), ==, 0.0);
+	g_object_unref (locb);
+	g_object_unref (loca);
 }
 
 static void
@@ -693,7 +721,7 @@ test_locale_format (void)
 	GList *res;
 	GeocodePlace *place;
 	char *old_locale;
-	g_autoptr (GHashTable) params = NULL;
+	GHashTable *params = NULL;
 
 	old_locale = g_strdup (setlocale(LC_ADDRESS, NULL));
 
@@ -723,6 +751,7 @@ test_locale_format (void)
 	g_list_free_full (res, (GDestroyNotify) g_object_unref);
 
 	setlocale (LC_ADDRESS, old_locale);
+	g_hash_table_unref (params);
 	g_free (old_locale);
 #endif
 }
@@ -736,7 +765,7 @@ test_locale_name (void)
 	GeocodePlace *place;
 	GeocodeLocation *loc;
 	char *old_locale;
-	g_autoptr (GHashTable) params = NULL;
+	GHashTable *params = NULL;
 	GList *l;
 	gboolean found = FALSE;
 
@@ -816,6 +845,7 @@ test_locale_name (void)
 	/* And reset the locale */
 	setlocale (LC_MESSAGES, old_locale);
 	g_free (old_locale);
+	g_hash_table_unref (params);
 }
 
 static void
@@ -883,8 +913,8 @@ test_search_json (void)
 	GError *error = NULL;
 	GList *list, *l;
 	char *contents;
-        gboolean found = FALSE;
-	g_autofree gchar *filename = NULL;
+    gboolean found = FALSE;
+	gchar *filename = NULL;
 
 	filename = g_test_build_filename (G_TEST_DIST, "nominatim-rio.json",
 	                                  NULL);
@@ -920,6 +950,7 @@ test_search_json (void)
 	g_list_free_full (list, (GDestroyNotify) g_object_unref);
 	g_assert (found);
 	g_free (contents);
+	g_free (filename);
 }
 
 static GeocodeLocation *
@@ -940,7 +971,7 @@ new_loc (void)
 int main (int argc, char **argv)
 {
 	GError *error = NULL;
-	g_autoptr (GOptionContext) context = NULL;
+	GOptionContext *context = NULL;
 	gboolean do_rev_geocoding = FALSE;
 	int answer_count = DEFAULT_ANSWER_COUNT;
 	const GOptionEntry entries[] = {
@@ -1007,6 +1038,7 @@ int main (int argc, char **argv)
 
 	loop = g_main_loop_new (NULL, FALSE);
 	g_main_loop_run (loop);
+	g_option_context_free (context);
 
 	return 0;
 }

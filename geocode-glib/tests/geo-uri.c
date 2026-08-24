@@ -147,7 +147,7 @@ test_convert_from_to_location (void)
         gdouble accuracy = 40;
         /* Karlskirche (from RFC) */
         const char *uri = "geo:48.198634,16.371648,5;crs=wgs84;u=40";
-        g_autofree gchar *returned_uri = NULL;
+        gchar *returned_uri;
 
         loc = geocode_location_new (0, 0, 0);
         g_assert (geocode_location_set_from_uri (loc, uri, &error));
@@ -184,6 +184,7 @@ test_convert_from_to_location (void)
         g_assert_cmpfloat (geocode_location_get_accuracy (loc),
                            ==,
                            accuracy);
+        g_free (returned_uri);
         g_object_unref (loc);
 }
 
