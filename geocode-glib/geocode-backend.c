@@ -104,8 +104,8 @@ geocode_backend_forward_search_async (GeocodeBackend      *backend,
 
 	iface = GEOCODE_BACKEND_GET_IFACE (backend);
 
-	return iface->forward_search_async (backend, params, cancellable,
-	                                    callback, user_data);
+	iface->forward_search_async (backend, params, cancellable,
+	                             callback, user_data);
 }
 
 /**
@@ -221,8 +221,8 @@ geocode_backend_reverse_resolve_async (GeocodeBackend      *backend,
 
 	iface = GEOCODE_BACKEND_GET_IFACE (backend);
 
-	return (* iface->reverse_resolve_async) (backend, params,
-	                                         cancellable, callback, user_data);
+	(* iface->reverse_resolve_async) (backend, params,
+	                                  cancellable, callback, user_data);
 }
 
 /**
