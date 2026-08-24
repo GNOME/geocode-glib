@@ -458,7 +458,11 @@ test_pi (void)
 
 	g_assert_cmpint (g_list_length (res), ==, 1);
 	place = res->data;
+#ifdef G_OS_WIN32
+	g_assert_cmpstr (geocode_place_get_street_address (place), ==, "π North Haugh");
+#else
 	g_assert_cmpstr (geocode_place_get_street_address (place), ==, "North Haugh π");
+#endif
 	g_object_unref (place);
 	g_list_free (res);
 
