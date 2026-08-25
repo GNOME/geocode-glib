@@ -29,6 +29,17 @@
 
 #define EARTH_RADIUS_KM 6372.795
 
+#if defined (_MSC_VER) && (_MSC_VER < 1800)
+static inline double
+round (double x)
+{
+  if (x >= 0)
+    return floor (x + 0.5);
+  else
+    return ceil (x - 0.5);
+}
+#endif
+
 /**
  * SECTION:geocode-location
  * @short_description: Geocode location object
